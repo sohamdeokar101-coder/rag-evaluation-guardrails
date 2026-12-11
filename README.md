@@ -1,145 +1,84 @@
-# 🛡️ Context-Aware RAG with Evaluation Engine & Hallucination Guardrails
+# Hybrid RAG with retrieval benchmark and hallucination guardrail
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-0.4+-orange.svg)](https://www.trychroma.com/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
-[![Code Style: Black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![PyTest](https://img.shields.io/badge/PyTest-Passed-brightgreen.svg)](https://docs.pytest.org/)
+[![ci](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)
 
+A retrieval-augmented generation (RAG) service that combines **BM25 keyword search** and **dense embeddings** with Reciprocal Rank Fusion. It answers with **source and page citations** and **withholds answers** that aren't grounded in the retrieved text. A **retrieval benchmark** checks whether hybrid search actually beats each method on its own. On this corpus it doesn't, and the README explains why.
 
+## Architecture
 
-A production-grade Retrieval-Augmented Generation (RAG) system engineered with automated hallucination guardrails, page-level citation tracking, and continuous retrieval evaluation metrics. By evaluating **Answer Faithfulness** and **Context Relevance** at runtime, this system detects and flags ungrounded completions before they reach end users.
+```
+documents (.txt/.pdf) ──► chunking (source, page, chunk_id)
+                               │
+               ┌───────────────┴───────────────┐
+               ▼                               ▼
+        BM25 (rank-bm25)              Dense (MiniLM + ChromaDB, cosine)
+               └───────────────┬───────────────┘
+                               ▼
+                 Reciprocal Rank Fusion (k = 60)
+                               ▼
+              LLM answer with [source, page] citations
+                               ▼
+         Groundedness guardrail ──► answer, or "withheld"
+                               ▼
+              FastAPI: POST /ingest, POST /query
+```
 
----
+## Retrieval benchmark
 
-## 🏛️ System Architecture & Execution Flow
+`benchmark/` holds a hand-written field service handbook for solar, battery, wallbox and heat pump installations (24 chunks), and **30 labelled questions** in three groups:
 
-```text
-┌──────────────────────────────────────────────────────────────────────────┐
-│                      DOCUMENT INGESTION & METADATA INDEX                 │
-│  • Metadata Extraction: Document Source (PDF) & Page Numbers             │
-│  • ChromaDB Storage with Dense Embedding Vectors                         │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │ Query & Metadata Filter (e.g., source="ops.pdf")
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│                     VECTOR SEARCH RETRIEVAL NODE                         │
-│  • Similarity Vector Search over Context Snippets                        │
-│  • Retained Context & Citation Extraction (Source + Page)                │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │ Retained Chunks + Raw Prompt
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│                   LLM GENERATION & CITATION ASSEMBLY                     │
-│  • Prompting restricted strictly to context snippets                     │
-│  • Candidate Answer Generation                                           │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │ Generated Text + Retained Context
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│                   HALLUCINATION GUARDRAIL NODE                           │
-│  • Token & Semantic Groundedness Verification                            │
-│  • Flag Check: IF Grounded -> Return Answer; ELSE -> Trigger Alert       │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │ Final Verified Answer & Citations
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│                   AUTOMATED EVALUATION ENGINE                            │
-│  • Answer Faithfulness Score (Ratio of Answer Tokens Grounded)           │
-│  • Context Relevance Score (Ratio of Query Intent Covered in Context)    │
-└──────────────────────────────────────────────────────────────────────────┘
+- **identifier** (8): error codes and exact terms, such as "What does INV-302 mean?"
+- **paraphrased** (14): everyday wording that shares few words with the source, such as "My electric car stops charging after an hour"
+- **mixed** (8)
 
-Key Features
+```bash
+python -m benchmark.run_benchmark
+```
 
-Metadata-Filtered Vector Storage: Ingests document chunks while persisting structured metadata (document source name, page numbers) into ChromaDB for granular citation tracking.
+Results from [GitHub Actions](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml) (all-MiniLM-L6-v2, top 10 candidates per retriever, RRF k = 60):
 
-Hallucination Guardrail Node: Intercepts LLM outputs to verify that candidate answers are strictly grounded in retrieved context prior to returning responses.
+| Retriever | Hit@1 | Hit@3 | MRR | Hit@1 identifier | Hit@1 paraphrased | Hit@1 mixed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.77 | 0.90 | 0.83 | 1.00 | 0.57 | 0.88 |
+| Dense | **0.97** | **1.00** | **0.98** | 1.00 | **0.93** | 1.00 |
+| Hybrid (RRF) | 0.87 | 0.93 | 0.91 | 1.00 | 0.71 | 1.00 |
 
-Quantitative Metric Evaluation: Computes real-time scores for Answer Faithfulness and Context Relevance to benchmark retrieval quality.
+**What this shows.** On this corpus, dense retrieval alone wins, and plain RRF *lowers* its accuracy. All three methods handle error codes perfectly. On paraphrased questions BM25 ranks wrong chunks highly because of shared everyday words, and equal-weight RRF pulls those chunks up. The next step is a weighted fusion (or BM25 used only when the query contains an identifier), tuned on a separate dev set rather than these 30 questions.
 
-Production FastAPI Service: Exposes /ingest and /query endpoints returning cited metadata, confidence scores, and guardrail flags.
+The corpus is small and written for this project, so treat the numbers as a sanity check of the retrieval design, not a general claim.
 
-Repository Layout
-rag-evaluation-guardrails/
-├── src/
-│   ├── __init__.py
-│   ├── vector_store.py   # ChromaDB store with source & page metadata filtering
-│   ├── guardrails.py     # Hallucination node verifying strict context grounding
-│   ├── pipeline.py       # RAG pipeline with LLM integration & citation formatting
-│   ├── evaluator.py      # Metric suite calculating Faithfulness & Context Relevance
-│   └── api.py            # FastAPI service exposing ingestion & query routes
-├── tests/
-│   ├── __init__.py
-│   └── test_guardrails.py# PyTest suite for guardrail validation and metrics
-├── main.py               # Main CLI execution script with Rich terminal rendering
-├── requirements.txt      # Production dependencies
-├── .env                  # Environment configuration
-├── .gitignore            # Version control exclusions
-└── README.md             # Architecture overview & setup instructions
+## Guardrail and metrics
 
-Tech Stack
+- **Guardrail.** The share of the answer's content words (stopwords removed, whole words only) found in the retrieved chunks. Below 0.6, the answer is withheld. This is a lexical check: it catches answers that drift away from the sources, but it can't verify logic. An NLI model or LLM-as-judge is the natural next step.
+- **Answer faithfulness / context relevance.** The same word-level overlap, reported per query by the API.
+- **Retrieval metrics.** Hit@1, Hit@3 and MRR against the labelled chunk ids.
 
-Vector Database: ChromaDB
+## Run it
 
-Embeddings: SentenceTransformers (all-MiniLM-L6-v2)
-
-LLM Orchestration: Local Ollama / OpenAI API
-
-API Framework: FastAPI & Uvicorn
-
-UI & Terminal Logs: Rich Console
-
-Testing: PyTest
-
-Quickstart Guide
-
-1. Setup Environment
-# Clone repository
-git clone [https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails.git](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails.git)
-cd rag-evaluation-guardrails
-
-# Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+```bash
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env            # points to a local Ollama server by default
+python -m pytest -q             # 13 tests, no model download needed
+python -m benchmark.run_benchmark
+python main.py "What does inverter fault INV-302 mean?"   # needs Ollama running
+uvicorn src.api:app --reload    # POST /ingest, POST /query
+```
 
-2. Execute Pipeline Script
-Run main.py to seed sample operational document chunks with source/page metadata, execute vector retrieval, evaluate hallucination guardrails, and display metrics:
-python main.py
+## Project structure
 
-Sample Terminal Analytics Output
-╭──────────────────────────────────────────────────────────────────────────╮
-│ 🛡️ RAG Pipeline with Hallucination Guardrails & Evaluation Engine        |
-╰──────────────────────────────────────────────────────────────────────────╯
-📄 Seeded sample documents into vector store with metadata (source, page).
+```
+src/sparse_retriever.py  BM25
+src/dense_retriever.py   embeddings in ChromaDB (persistent or in-memory)
+src/fusion.py            Reciprocal Rank Fusion
+src/retriever.py         bm25 | dense | hybrid behind one interface
+src/guardrails.py        groundedness check
+src/evaluator.py         Hit@k, MRR, faithfulness, relevance
+src/pipeline.py          retrieval -> LLM -> guardrail
+src/api.py               FastAPI service
+benchmark/               corpus, labelled questions, benchmark script
+tests/                   offline tests (a hashed fake embedder replaces the model)
+```
 
-❓ Query: What happens when error ERR-9021 occurs?
-
-  Retrieved Document Metadata Citations  
-┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━┓
-┃ Document Source     ┃ Page ┃
-┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━┩
-│ acme_ops_manual.pdf │ 12   │
-│ acme_ops_manual.pdf │ 14   │
-└─────────────────────┴──────┘
-
-╭──────────────────────────────── 💡 Generated RAG Answer ─────────────────────────────────╮
-│ Automatic database failover within 30 seconds.                                           │
-╰──────────────────────────────────────────────────────────────────────────────────────────╯
-
-      Evaluation & Guardrail Metrics      
-┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
-┃ Metric                  ┃ Score / Flag ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
-│ Is Grounded (Guardrail) │ True         │
-│ Confidence Score        │ 1.0          │
-│ Answer Faithfulness     │ 1.0          │
-│ Context Relevance       │ 0.6          │
-└─────────────────────────┴──────────────┘
-
-
-
-
-
+This repository combines the earlier `hybrid-search-rag-system` (BM25, dense and RRF retrieval) with this one (guardrail, evaluation and API).
