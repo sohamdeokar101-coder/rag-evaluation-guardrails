@@ -1,58 +1,41 @@
+"""Demo: index the field service handbook, ask a question, show citations and guardrail result.
+
+Needs an OpenAI-compatible LLM endpoint (default: local Ollama, see .env.example).
+"""
+import json
+import sys
+from pathlib import Path
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from src.vector_store import MetadataVectorStore
-from src.pipeline import GuardedRAGPipeline
+from src.dense_retriever import sentence_transformer_embedder
 from src.evaluator import RAGEvaluator
+from src.pipeline import GuardedRAGPipeline
+from src.retriever import HybridRetriever
 
 console = Console()
 
 
-def main():
-    console.print(Panel("🛡️ RAG Pipeline with Hallucination Guardrails & Evaluation Engine", style="bold green"))
+def main(question: str):
+    corpus = [json.loads(l) for l in Path("benchmark/corpus.jsonl").read_text(encoding="utf-8").splitlines()]
+    pipeline = GuardedRAGPipeline(HybridRetriever(corpus, sentence_transformer_embedder()))
+    try:
+        result = pipeline.query(question)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]\nStart Ollama (`ollama serve`) or set OLLAMA_BASE_URL in .env.")
+        sys.exit(1)
 
-    store = MetadataVectorStore()
-
-    # Seed Document Chunks with Source & Page Metadata
-    sample_docs = [
-        {"id": "doc1_p1", "text": "ACME server error ERR-9021 triggers automatic database failover within 30 seconds.", "source": "acme_ops_manual.pdf", "page": 12},
-        {"id": "doc1_p2", "text": "Engineers must issue 'kubectl rollout restart deployment/acme-service' when memory exceeds 85%.", "source": "acme_ops_manual.pdf", "page": 14},
-    ]
-
-    store.add_documents(sample_docs)
-    console.print("📄 Seeded sample documents into vector store with metadata (source, page).")
-
-    pipeline = GuardedRAGPipeline(store)
-    evaluator = RAGEvaluator()
-
-    query = "What happens when error ERR-9021 occurs?"
-    console.print(f"\n[bold yellow]❓ Query:[/bold yellow] {query}")
-
-    result = pipeline.query(query, source_filter="acme_ops_manual.pdf")
-    metrics = evaluator.run_evaluation(query, result["answer"], result["retrieved_context"])
-
-    # Output Citations Table
-    citation_table = Table(title="Retrieved Document Metadata Citations")
-    citation_table.add_column("Document Source", style="cyan")
-    citation_table.add_column("Page", style="magenta")
-    for cite in result["citations"]:
-        citation_table.add_row(cite["source"], str(cite["page"]))
-    console.print(citation_table)
-
-    # Output Guardrail and Metric Results
-    console.print(Panel(result["answer"], title="💡 Generated RAG Answer", border_style="green"))
-
-    eval_table = Table(title="Evaluation & Guardrail Metrics")
-    eval_table.add_column("Metric", style="bold yellow")
-    eval_table.add_column("Score / Flag", style="bold green")
-    eval_table.add_row("Is Grounded (Guardrail)", str(result["is_grounded"]))
-    eval_table.add_row("Confidence Score", str(result["confidence_score"]))
-    eval_table.add_row("Answer Faithfulness", str(metrics["answer_faithfulness"]))
-    eval_table.add_row("Context Relevance", str(metrics["context_relevance"]))
-
-    console.print(eval_table)
+    table = Table(title="Retrieved chunks (hybrid BM25 + dense, RRF)")
+    for col in ("Rank", "Chunk", "Source"):
+        table.add_column(col)
+    for i, c in enumerate(result["citations"], 1):
+        table.add_row(str(i), c["chunk_id"], f"{c['source']}, p. {c['page']}")
+    console.print(table)
+    console.print(Panel(result["answer"], title=f"Answer (grounded: {result['is_grounded']}, score {result['confidence_score']})"))
+    console.print(RAGEvaluator().run_evaluation(question, result["raw_answer"], result["retrieved_context"]))
 
 
 if __name__ == "__main__":
-    main()
+    main(" ".join(sys.argv[1:]) or "What does inverter fault INV-302 mean and can I restart it?")

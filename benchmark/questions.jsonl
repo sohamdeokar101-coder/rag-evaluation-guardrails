@@ -1,0 +1,30 @@
+{"question": "What does INV-302 mean?", "relevant": ["inv-02"]}
+{"question": "How do I fix BMS-77?", "relevant": ["bat-02"]}
+{"question": "CHG-E12 on the wallbox", "relevant": ["chg-01"]}
+{"question": "What is HP-55?", "relevant": ["hp-01"]}
+{"question": "INV-410 fault", "relevant": ["inv-03"]}
+{"question": "What happens at INV-301?", "relevant": ["inv-01"]}
+{"question": "Above which frequency in hertz do inverters reduce power?", "relevant": ["grid-03"]}
+{"question": "What gloves for 1,000 V connectors?", "relevant": ["safe-02"]}
+{"question": "My electric car stops charging after an hour, is the charger broken?", "relevant": ["chg-02"]}
+{"question": "There is white vapour coming out of the outdoor unit in the cold, is that a problem?", "relevant": ["hp-02"]}
+{"question": "How long will the storage battery last?", "relevant": ["bat-03"]}
+{"question": "The battery got too hot, what does the system do?", "relevant": ["bat-01"]}
+{"question": "How quickly does someone react when my whole installation is down?", "relevant": ["ops-01"]}
+{"question": "Where can I download a spreadsheet of my solar output?", "relevant": ["ops-02"]}
+{"question": "What do I need to send in for a guarantee repair?", "relevant": ["ops-03"]}
+{"question": "How far from the neighbours must the outdoor heating unit be placed?", "relevant": ["hp-04"]}
+{"question": "Can I leave a spare battery module empty in the garage for half a year?", "relevant": ["bat-04"]}
+{"question": "How much of my solar power may I send to the network?", "relevant": ["grid-01"]}
+{"question": "What if the inverter loses its internet link, is data lost?", "relevant": ["inv-04"]}
+{"question": "How do I stop the car chargers from blowing the main fuse?", "relevant": ["chg-03"]}
+{"question": "What should be done before climbing onto a roof with panels?", "relevant": ["safe-01"]}
+{"question": "What temperature should the water to the radiators have?", "relevant": ["hp-03"]}
+{"question": "Who may open the refrigerant circuit of a heat pump?", "relevant": ["hp-01"]}
+{"question": "How often does the smart meter gateway report readings?", "relevant": ["grid-02"]}
+{"question": "How are wallbox firmware updates installed without internet?", "relevant": ["chg-04"]}
+{"question": "Moisture in a junction box causes which inverter fault?", "relevant": ["inv-02"]}
+{"question": "Cell voltage difference too high in battery", "relevant": ["bat-02"]}
+{"question": "Inverter fan stopped and output is halved", "relevant": ["inv-03"]}
+{"question": "Earth connection missing at the charger", "relevant": ["chg-01"]}
+{"question": "How many cycles are lithium iron phosphate packs guaranteed for?", "relevant": ["bat-03"]}

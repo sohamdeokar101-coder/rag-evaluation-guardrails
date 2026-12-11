@@ -1,28 +1,26 @@
-from src.guardrails import HallucinationGuardrail
 from src.evaluator import RAGEvaluator
+from src.guardrails import HallucinationGuardrail
+
+CONTEXT = ["The server error ERR-9021 causes automated database failover."]
 
 
-def test_guardrail_groundedness():
-    context = ["The server error ERR-9021 causes automated database failover."]
-    valid_answer = "Error ERR-9021 causes automated database failover."
-    hallucinated_answer = "Engineers should reboot the central router manually."
-
-    is_grounded, score = HallucinationGuardrail.verify_groundedness(valid_answer, context)
-    assert is_grounded is True
-    assert score > 0.5
-
-    is_grounded_h, score_h = HallucinationGuardrail.verify_groundedness(hallucinated_answer, context)
-    assert is_grounded_h is False
-    assert score_h < 0.5
+def test_grounded_answer_passes():
+    ok, score = HallucinationGuardrail.verify_groundedness("Error ERR-9021 causes automated database failover.", CONTEXT)
+    assert ok and score > 0.6
 
 
-def test_rag_evaluator_metrics():
-    query = "What causes database failover?"
-    context = ["Error ERR-9021 causes automated database failover."]
-    answer = "Error ERR-9021 causes database failover."
+def test_unrelated_answer_is_flagged():
+    ok, score = HallucinationGuardrail.verify_groundedness("Engineers should reboot the central router manually.", CONTEXT)
+    assert not ok and score < 0.6
 
-    evaluator = RAGEvaluator()
-    metrics = evaluator.run_evaluation(query, answer, context)
 
-    assert metrics["answer_faithfulness"] > 0.5
-    assert metrics["context_relevance"] > 0.5
+def test_whole_words_not_substrings():
+    # "fail" is a substring of "failover" but not the same word; the old check counted it as grounded
+    ok, score = HallucinationGuardrail.verify_groundedness("fail serve auto", CONTEXT)
+    assert score == 0.0 and not ok
+
+
+def test_evaluator_metrics():
+    m = RAGEvaluator().run_evaluation("What causes database failover?", "ERR-9021 causes database failover.", CONTEXT)
+    assert m["answer_faithfulness"] == 1.0
+    assert m["context_relevance"] == 1.0
