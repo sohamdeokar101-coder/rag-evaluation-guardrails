@@ -3,7 +3,7 @@
 [![ci](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)
 
-A retrieval-augmented generation (RAG) service that combines **BM25 keyword search** and **dense embeddings** with Reciprocal Rank Fusion. It answers with **source and page citations** and **withholds answers** that aren't grounded in the retrieved text. A **retrieval benchmark** measures whether hybrid search actually beats each method on its own.
+A retrieval-augmented generation (RAG) service that combines **BM25 keyword search** and **dense embeddings** with Reciprocal Rank Fusion. It answers with **source and page citations** and **withholds answers** that aren't grounded in the retrieved text. A **retrieval benchmark** checks whether hybrid search actually beats each method on its own. On this corpus it doesn't, and the README explains why.
 
 ## Architecture
 
@@ -36,9 +36,15 @@ documents (.txt/.pdf) ──► chunking (source, page, chunk_id)
 python -m benchmark.run_benchmark
 ```
 
-The results are produced by GitHub Actions on every push and appear in the run summary.
+Results from [GitHub Actions](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml) (all-MiniLM-L6-v2, top 10 candidates per retriever, RRF k = 60):
 
-<!-- BENCHMARK_RESULTS -->
+| Retriever | Hit@1 | Hit@3 | MRR | Hit@1 identifier | Hit@1 paraphrased | Hit@1 mixed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.77 | 0.90 | 0.83 | 1.00 | 0.57 | 0.88 |
+| Dense | **0.97** | **1.00** | **0.98** | 1.00 | **0.93** | 1.00 |
+| Hybrid (RRF) | 0.87 | 0.93 | 0.91 | 1.00 | 0.71 | 1.00 |
+
+**What this shows.** On this corpus, dense retrieval alone wins, and plain RRF *lowers* its accuracy. All three methods handle error codes perfectly. On paraphrased questions BM25 ranks wrong chunks highly because of shared everyday words, and equal-weight RRF pulls those chunks up. The next step is a weighted fusion (or BM25 used only when the query contains an identifier), tuned on a separate dev set rather than these 30 questions.
 
 The corpus is small and written for this project, so treat the numbers as a sanity check of the retrieval design, not a general claim.
 
