@@ -2,22 +2,36 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from src.vector_store import MetadataVectorStore
-from src.pipeline import GuardedRAGPipeline
 from src.evaluator import RAGEvaluator
+from src.pipeline import GuardedRAGPipeline
+from src.vector_store import MetadataVectorStore
 
 console = Console()
 
 
 def main():
-    console.print(Panel("🛡️ RAG Pipeline with Hallucination Guardrails & Evaluation Engine", style="bold green"))
+    console.print(
+        Panel(
+            "🛡️ RAG Pipeline with Hallucination Guardrails & Evaluation Engine", style="bold green"
+        )
+    )
 
     store = MetadataVectorStore()
 
     # Seed Document Chunks with Source & Page Metadata
     sample_docs = [
-        {"id": "doc1_p1", "text": "ACME server error ERR-9021 triggers automatic database failover within 30 seconds.", "source": "acme_ops_manual.pdf", "page": 12},
-        {"id": "doc1_p2", "text": "Engineers must issue 'kubectl rollout restart deployment/acme-service' when memory exceeds 85%.", "source": "acme_ops_manual.pdf", "page": 14},
+        {
+            "id": "doc1_p1",
+            "text": "ACME server error ERR-9021 triggers automatic database failover within 30 seconds.",
+            "source": "acme_ops_manual.pdf",
+            "page": 12,
+        },
+        {
+            "id": "doc1_p2",
+            "text": "Engineers must issue 'kubectl rollout restart deployment/acme-service' when memory exceeds 85%.",
+            "source": "acme_ops_manual.pdf",
+            "page": 14,
+        },
     ]
 
     store.add_documents(sample_docs)

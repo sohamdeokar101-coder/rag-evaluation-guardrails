@@ -1,5 +1,6 @@
 import os
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 import chromadb
 from sentence_transformers import SentenceTransformer
 
@@ -13,7 +14,7 @@ class MetadataVectorStore:
         self.embedder = SentenceTransformer("all-MiniLM-L6-v2")
         self.collection = self.client.get_or_create_collection(name=collection_name)
 
-    def add_documents(self, docs: List[Dict[str, Any]]):
+    def add_documents(self, docs: list[dict[str, Any]]):
         """
         Ingests document chunks with metadata into ChromaDB.
         Expected doc keys: id, text, source, page
@@ -26,14 +27,11 @@ class MetadataVectorStore:
         metadatas = [{"source": doc["source"], "page": int(doc["page"])} for doc in docs]
         embeddings = self.embedder.encode(texts).tolist()
 
-        self.collection.upsert(
-            ids=ids,
-            embeddings=embeddings,
-            documents=texts,
-            metadatas=metadatas
-        )
+        self.collection.upsert(ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas)
 
-    def search(self, query: str, top_k: int = 3, source_filter: Optional[str] = None) -> List[Dict[str, Any]]:
+    def search(
+        self, query: str, top_k: int = 3, source_filter: str | None = None
+    ) -> list[dict[str, Any]]:
         """Queries vector database with optional document source metadata filtering."""
         if self.collection.count() == 0:
             return []
@@ -44,18 +42,20 @@ class MetadataVectorStore:
         results = self.collection.query(
             query_embeddings=query_emb,
             n_results=min(top_k, self.collection.count()),
-            where=where_clause
+            where=where_clause,
         )
 
         retrieved = []
         if results and results["documents"]:
             for idx in range(len(results["documents"][0])):
-                retrieved.append({
-                    "id": results["ids"][0][idx],
-                    "text": results["documents"][0][idx],
-                    "source": results["metadatas"][0][idx]["source"],
-                    "page": results["metadatas"][0][idx]["page"],
-                    "distance": results["distances"][0][idx] if "distances" in results else 0.0
-                })
+                retrieved.append(
+                    {
+                        "id": results["ids"][0][idx],
+                        "text": results["documents"][0][idx],
+                        "source": results["metadatas"][0][idx]["source"],
+                        "page": results["metadatas"][0][idx]["page"],
+                        "distance": results["distances"][0][idx] if "distances" in results else 0.0,
+                    }
+                )
 
         return retrieved

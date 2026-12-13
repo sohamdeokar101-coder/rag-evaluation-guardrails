@@ -1,5 +1,8 @@
 # 🛡️ Context-Aware RAG with Evaluation Engine & Hallucination Guardrails
 
+[![CI](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-0.4+-orange.svg)](https://www.trychroma.com/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
@@ -139,7 +142,20 @@ Sample Terminal Analytics Output
 │ Context Relevance       │ 0.6          │
 └─────────────────────────┴──────────────┘
 
+---
 
+## 🧪 Development
 
+```bash
+cp .env.example .env   # then fill in your local settings (never commit .env)
+pip install ruff pytest
+ruff check .      # lint
+ruff format .     # auto-format
+pytest            # run the test suite
+```
 
+Every push and pull request runs the same checks in GitHub Actions (`.github/workflows/ci.yml`).
 
+## 📄 License
+
+Released under the [MIT License](LICENSE).

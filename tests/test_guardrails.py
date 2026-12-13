@@ -1,5 +1,5 @@
-from src.guardrails import HallucinationGuardrail
 from src.evaluator import RAGEvaluator
+from src.guardrails import HallucinationGuardrail
 
 
 def test_guardrail_groundedness():
@@ -11,7 +11,9 @@ def test_guardrail_groundedness():
     assert is_grounded is True
     assert score > 0.5
 
-    is_grounded_h, score_h = HallucinationGuardrail.verify_groundedness(hallucinated_answer, context)
+    is_grounded_h, score_h = HallucinationGuardrail.verify_groundedness(
+        hallucinated_answer, context
+    )
     assert is_grounded_h is False
     assert score_h < 0.5
 

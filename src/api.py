@@ -1,10 +1,9 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
 
-from src.vector_store import MetadataVectorStore
-from src.pipeline import GuardedRAGPipeline
 from src.evaluator import RAGEvaluator
+from src.pipeline import GuardedRAGPipeline
+from src.vector_store import MetadataVectorStore
 
 app = FastAPI(title="Context-Aware RAG with Evaluation & Hallucination Guardrails")
 
@@ -22,11 +21,11 @@ class DocumentIngest(BaseModel):
 
 class QueryRequest(BaseModel):
     query: str
-    source_filter: Optional[str] = None
+    source_filter: str | None = None
 
 
 @app.post("/ingest")
-def ingest_documents(documents: List[DocumentIngest]):
+def ingest_documents(documents: list[DocumentIngest]):
     docs = [doc.dict() for doc in documents]
     store.add_documents(docs)
     return {"message": f"Successfully ingested {len(documents)} document chunk(s)."}

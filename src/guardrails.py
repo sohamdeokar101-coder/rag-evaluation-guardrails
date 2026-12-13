@@ -1,11 +1,10 @@
-from typing import List, Dict, Any, Tuple
-
-
 class HallucinationGuardrail:
     """Guardrail node verifying strict answer grounding against retrieved source context."""
 
     @staticmethod
-    def verify_groundedness(answer: str, context_chunks: List[str], threshold: float = 0.5) -> Tuple[bool, float]:
+    def verify_groundedness(
+        answer: str, context_chunks: list[str], threshold: float = 0.5
+    ) -> tuple[bool, float]:
         """
         Evaluates token overlap between generated answer and retrieved source contexts.
         Returns (is_grounded, confidence_score).
@@ -15,7 +14,23 @@ class HallucinationGuardrail:
 
         answer_words = set(answer.lower().split())
         # Remove common stop words for clean token matching
-        stopwords = {"the", "a", "an", "is", "are", "in", "on", "of", "and", "or", "to", "for", "with", "this", "that"}
+        stopwords = {
+            "the",
+            "a",
+            "an",
+            "is",
+            "are",
+            "in",
+            "on",
+            "of",
+            "and",
+            "or",
+            "to",
+            "for",
+            "with",
+            "this",
+            "that",
+        }
         meaningful_answer_words = answer_words - stopwords
 
         if not meaningful_answer_words:
