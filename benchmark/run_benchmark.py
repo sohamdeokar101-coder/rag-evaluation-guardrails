@@ -3,6 +3,7 @@
 Run: python -m benchmark.run_benchmark
 Needs no LLM. Downloads the all-MiniLM-L6-v2 embedding model on first run.
 """
+
 import json
 import os
 from pathlib import Path
@@ -27,16 +28,25 @@ def evaluate(retriever, questions, k=3, candidates=10):
     for mode in MODES:
         per_q = []
         for q in questions:
-            ids = [c["chunk_id"] for c in retriever.search(q["question"], top_k=candidates, mode=mode)]
-            per_q.append({"hit1": hit_at_k(ids, q["relevant"], 1), "hitk": hit_at_k(ids, q["relevant"], k),
-                          "rr": reciprocal_rank(ids, q["relevant"])})
+            ids = [
+                c["chunk_id"] for c in retriever.search(q["question"], top_k=candidates, mode=mode)
+            ]
+            per_q.append(
+                {
+                    "hit1": hit_at_k(ids, q["relevant"], 1),
+                    "hitk": hit_at_k(ids, q["relevant"], k),
+                    "rr": reciprocal_rank(ids, q["relevant"]),
+                }
+            )
         rows[mode] = per_q
     return rows
 
 
 def to_markdown(rows, k=3):
-    lines = [f"| Retriever | Hit@1 | Hit@{k} | MRR | Hit@1 identifier | Hit@1 paraphrased | Hit@1 mixed |",
-             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    lines = [
+        f"| Retriever | Hit@1 | Hit@{k} | MRR | Hit@1 identifier | Hit@1 paraphrased | Hit@1 mixed |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
     for mode, per_q in rows.items():
         g = {name: mean(per_q[i]["hit1"] for i in idx) for name, idx in GROUPS.items()}
         lines.append(

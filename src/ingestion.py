@@ -1,10 +1,10 @@
 import os
-from typing import Any, Dict, List
+from typing import Any
 
 from pypdf import PdfReader
 
 
-def chunk_text(text: str, chunk_size: int = 500, overlap: int = 50) -> List[str]:
+def chunk_text(text: str, chunk_size: int = 500, overlap: int = 50) -> list[str]:
     """Sliding-window character chunks."""
     if overlap >= chunk_size:
         raise ValueError("overlap must be smaller than chunk_size")
@@ -17,9 +17,9 @@ def chunk_text(text: str, chunk_size: int = 500, overlap: int = 50) -> List[str]
     return chunks
 
 
-def load_folder(folder: str, chunk_size: int = 500, overlap: int = 50) -> List[Dict[str, Any]]:
+def load_folder(folder: str, chunk_size: int = 500, overlap: int = 50) -> list[dict[str, Any]]:
     """Loads .txt and .pdf files into chunks with source and page metadata."""
-    chunks: List[Dict[str, Any]] = []
+    chunks: list[dict[str, Any]] = []
     for name in sorted(os.listdir(folder)):
         path = os.path.join(folder, name)
         if name.lower().endswith(".pdf"):
@@ -31,5 +31,12 @@ def load_folder(folder: str, chunk_size: int = 500, overlap: int = 50) -> List[D
             continue
         for page, text in pages:
             for j, piece in enumerate(chunk_text(text, chunk_size, overlap)):
-                chunks.append({"chunk_id": f"{name}:p{page}:c{j}", "source": name, "page": page, "text": piece})
+                chunks.append(
+                    {
+                        "chunk_id": f"{name}:p{page}:c{j}",
+                        "source": name,
+                        "page": page,
+                        "text": piece,
+                    }
+                )
     return chunks

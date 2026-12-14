@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from src.dense_retriever import DenseRetriever, EmbedFn
 from src.fusion import reciprocal_rank_fusion
@@ -11,14 +11,20 @@ class HybridRetriever:
     mode: "bm25", "dense" or "hybrid". The benchmark compares all three.
     """
 
-    def __init__(self, chunks: List[Dict[str, Any]], embed: EmbedFn, db_path: Optional[str] = None):
+    def __init__(self, chunks: list[dict[str, Any]], embed: EmbedFn, db_path: str | None = None):
         self.chunks = chunks
         self.sparse = SparseBM25Retriever(chunks)
         self.dense = DenseRetriever(embed, db_path=db_path)
         self.dense.add_chunks(chunks)
 
-    def search(self, query: str, top_k: int = 3, mode: str = "hybrid", source: Optional[str] = None,
-               candidates: int = 10) -> List[Dict[str, Any]]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 3,
+        mode: str = "hybrid",
+        source: str | None = None,
+        candidates: int = 10,
+    ) -> list[dict[str, Any]]:
         if mode == "dense":
             return self.dense.search(query, top_k=top_k, source=source)
         sparse = self.sparse.search(query, top_k=candidates)

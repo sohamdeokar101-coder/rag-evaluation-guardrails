@@ -2,6 +2,7 @@
 
 Needs an OpenAI-compatible LLM endpoint (default: local Ollama, see .env.example).
 """
+
 import json
 import sys
 from pathlib import Path
@@ -19,12 +20,17 @@ console = Console()
 
 
 def main(question: str):
-    corpus = [json.loads(l) for l in Path("benchmark/corpus.jsonl").read_text(encoding="utf-8").splitlines()]
+    corpus = [
+        json.loads(l)
+        for l in Path("benchmark/corpus.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     pipeline = GuardedRAGPipeline(HybridRetriever(corpus, sentence_transformer_embedder()))
     try:
         result = pipeline.query(question)
     except RuntimeError as exc:
-        console.print(f"[red]{exc}[/red]\nStart Ollama (`ollama serve`) or set OLLAMA_BASE_URL in .env.")
+        console.print(
+            f"[red]{exc}[/red]\nStart Ollama (`ollama serve`) or set OLLAMA_BASE_URL in .env."
+        )
         sys.exit(1)
 
     table = Table(title="Retrieved chunks (hybrid BM25 + dense, RRF)")
@@ -33,8 +39,15 @@ def main(question: str):
     for i, c in enumerate(result["citations"], 1):
         table.add_row(str(i), c["chunk_id"], f"{c['source']}, p. {c['page']}")
     console.print(table)
-    console.print(Panel(result["answer"], title=f"Answer (grounded: {result['is_grounded']}, score {result['confidence_score']})"))
-    console.print(RAGEvaluator().run_evaluation(question, result["raw_answer"], result["retrieved_context"]))
+    console.print(
+        Panel(
+            result["answer"],
+            title=f"Answer (grounded: {result['is_grounded']}, score {result['confidence_score']})",
+        )
+    )
+    console.print(
+        RAGEvaluator().run_evaluation(question, result["raw_answer"], result["retrieved_context"])
+    )
 
 
 if __name__ == "__main__":

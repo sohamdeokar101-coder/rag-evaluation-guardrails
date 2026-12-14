@@ -1,18 +1,18 @@
-from typing import List, Dict, Any
+from typing import Any
 
 
 def reciprocal_rank_fusion(
-    dense_results: List[Dict[str, Any]],
-    sparse_results: List[Dict[str, Any]],
+    dense_results: list[dict[str, Any]],
+    sparse_results: list[dict[str, Any]],
     k: int = 60,
-    top_k: int = 5
-) -> List[Dict[str, Any]]:
+    top_k: int = 5,
+) -> list[dict[str, Any]]:
     """
     Combines dense and sparse ranked lists using Reciprocal Rank Fusion (RRF).
     Formula: RRF_Score(d) = sum(1 / (k + rank(d)))
     """
-    rrf_scores: Dict[str, float] = {}
-    chunk_map: Dict[str, Dict[str, Any]] = {}
+    rrf_scores: dict[str, float] = {}
+    chunk_map: dict[str, dict[str, Any]] = {}
 
     # 1. Process Dense Vector Ranks
     for rank, chunk in enumerate(dense_results, start=1):

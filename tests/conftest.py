@@ -26,7 +26,22 @@ def fake_embed():
 @pytest.fixture
 def chunks():
     return [
-        {"chunk_id": "c1", "source": "ops.txt", "page": 1, "text": "Error ERR-9021 triggers automatic database failover within 30 seconds."},
-        {"chunk_id": "c2", "source": "ops.txt", "page": 2, "text": "Restart the acme-service deployment when memory use exceeds 85 percent."},
-        {"chunk_id": "c3", "source": "hr.txt", "page": 1, "text": "Holiday requests must be approved by a manager two weeks in advance."},
+        {
+            "chunk_id": "c1",
+            "source": "ops.txt",
+            "page": 1,
+            "text": "Error ERR-9021 triggers automatic database failover within 30 seconds.",
+        },
+        {
+            "chunk_id": "c2",
+            "source": "ops.txt",
+            "page": 2,
+            "text": "Restart the acme-service deployment when memory use exceeds 85 percent.",
+        },
+        {
+            "chunk_id": "c3",
+            "source": "hr.txt",
+            "page": 1,
+            "text": "Holiday requests must be approved by a manager two weeks in advance.",
+        },
     ]

@@ -1,7 +1,6 @@
 # Hybrid RAG with retrieval benchmark and hallucination guardrail
 
-[![ci](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml)
-![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)
+[![CI](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/rag-evaluation-guardrails/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A retrieval-augmented generation (RAG) service that combines **BM25 keyword search** and **dense embeddings** with Reciprocal Rank Fusion. It answers with **source and page citations** and **withholds answers** that aren't grounded in the retrieved text. A **retrieval benchmark** checks whether hybrid search actually beats each method on its own. On this corpus it doesn't, and the README explains why.
 
@@ -82,3 +81,16 @@ tests/                   offline tests (a hashed fake embedder replaces the mode
 ```
 
 This repository combines the earlier `hybrid-search-rag-system` (BM25, dense and RRF retrieval) with this one (guardrail, evaluation and API).
+
+## Development
+
+```bash
+pip install ruff pytest
+ruff check .      # lint
+ruff format .     # auto-format
+pytest            # tests
+```
+
+## License
+
+Released under the [MIT License](LICENSE).

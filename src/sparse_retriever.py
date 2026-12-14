@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 
 from rank_bm25 import BM25Okapi
 
@@ -8,12 +8,12 @@ from src.text import tokenize
 class SparseBM25Retriever:
     """BM25 keyword retriever. Strong on exact identifiers such as error codes and commands."""
 
-    def __init__(self, chunks: List[Dict[str, Any]]):
+    def __init__(self, chunks: list[dict[str, Any]]):
         self.chunks = chunks
         self.corpus_tokens = [tokenize(c["text"]) for c in chunks]
         self.bm25 = BM25Okapi(self.corpus_tokens) if self.corpus_tokens else None
 
-    def search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
+    def search(self, query: str, top_k: int = 5) -> list[dict[str, Any]]:
         if not self.bm25:
             return []
         q = tokenize(query)

@@ -1,5 +1,3 @@
-from typing import List, Tuple
-
 from src.text import content_tokens
 
 
@@ -12,7 +10,9 @@ class HallucinationGuardrail:
     """
 
     @staticmethod
-    def verify_groundedness(answer: str, context_chunks: List[str], threshold: float = 0.6) -> Tuple[bool, float]:
+    def verify_groundedness(
+        answer: str, context_chunks: list[str], threshold: float = 0.6
+    ) -> tuple[bool, float]:
         if not answer or not context_chunks:
             return False, 0.0
         answer_terms = content_tokens(answer)

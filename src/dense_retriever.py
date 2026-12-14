@@ -1,8 +1,9 @@
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 import chromadb
 
-EmbedFn = Callable[[Sequence[str]], List[List[float]]]
+EmbedFn = Callable[[Sequence[str]], list[list[float]]]
 
 
 def sentence_transformer_embedder(model_name: str = "all-MiniLM-L6-v2") -> EmbedFn:
@@ -15,7 +16,7 @@ def sentence_transformer_embedder(model_name: str = "all-MiniLM-L6-v2") -> Embed
 class DenseRetriever:
     """Embedding search in ChromaDB (cosine), with an optional filter on the source document."""
 
-    def __init__(self, embed: EmbedFn, db_path: Optional[str] = None, collection: str = "chunks"):
+    def __init__(self, embed: EmbedFn, db_path: str | None = None, collection: str = "chunks"):
         self.embed = embed
         client = chromadb.PersistentClient(path=db_path) if db_path else chromadb.EphemeralClient()
         try:  # an ephemeral client is shared per process, so start clean
@@ -23,9 +24,11 @@ class DenseRetriever:
                 client.delete_collection(collection)
         except Exception:
             pass
-        self.collection = client.get_or_create_collection(collection, metadata={"hnsw:space": "cosine"})
+        self.collection = client.get_or_create_collection(
+            collection, metadata={"hnsw:space": "cosine"}
+        )
 
-    def add_chunks(self, chunks: List[Dict[str, Any]]) -> None:
+    def add_chunks(self, chunks: list[dict[str, Any]]) -> None:
         if not chunks:
             return
         self.collection.upsert(
@@ -35,7 +38,7 @@ class DenseRetriever:
             metadatas=[{"source": c["source"], "page": int(c.get("page", 1))} for c in chunks],
         )
 
-    def search(self, query: str, top_k: int = 5, source: Optional[str] = None) -> List[Dict[str, Any]]:
+    def search(self, query: str, top_k: int = 5, source: str | None = None) -> list[dict[str, Any]]:
         n = self.collection.count()
         if n == 0:
             return []
