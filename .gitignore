@@ -17,10 +17,11 @@ dist/
 !.env.example
 *.pem
 *.key
-
 # Logs & OS files
 logs/*.log
 *.log
 .DS_Store
 .idea/
 .vscode/
+data/chroma_db/
+benchmark/results/
